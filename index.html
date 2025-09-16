@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>职业发展路径规划系统 - 南方电网数字集团</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0052CC',
+                        secondary: '#00A3FF',
+                        accent: '#00D4FF',
+                        dark: '#0A2463',
+                        light: '#F0F7FF',
+                        success: '#36B37E',
+                        warning: '#FFAB00',
+                        danger: '#FF5630',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 4px 20px rgba(0, 82, 204, 0.1)',
+                        'card-hover': '0 10px 30px rgba(0, 82, 204, 0.2)',
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .bg-blur {
+                backdrop-filter: blur(8px);
+            }
+            .border-glow {
+                box-shadow: 0 0 5px rgba(0, 163, 255, 0.5);
+            }
+            .animate-pulse-slow {
+                animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            .animate-float {
+                animation: float 6s ease-in-out infinite;
+            }
+            @keyframes float {
+                0% { transform: translateY(0px); }
+                50% { transform: translateY(-10px); }
+                100% { transform: translateY(0px); }
+            }
+        }
+    </style>
+    <style>
+        body {
+            background-color: #F0F7FF;
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/07beeff41aa74833bd3e0c9dd55b2913~tplv-a9rns2rl98-image.image?rcl=202509151333488D2E96BD0639042B4909&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760506471&x-signature=ZEO7t4jxyA0std49jbQxBkruk8w%3D');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 82, 204, 0.1);
+        }
+        
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        
+        .career-path-node {
+            transition: all 0.3s ease;
+        }
+        
+        .career-path-node:hover {
+            transform: scale(1.1);
+        }
+        
+        .career-path-line {
+            transition: stroke-dashoffset 1s ease;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+        }
+        
+        .career-path-line.animate {
+            stroke-dashoffset: 0;
+        }
+        
+        .skill-bar {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .skill-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(0, 163, 255, 0.8), rgba(0, 212, 255, 0.6));
+            border-radius: 4px;
+            transition: width 1.5s ease;
+        }
+        
+        .skill-bar.python::after {
+            width: 85%;
+        }
+        
+        .skill-bar.java::after {
+            width: 70%;
+        }
+        
+        .skill-bar.database::after {
+            width: 80%;
+        }
+        
+        .skill-bar.ui::after {
+            width: 65%;
+        }
+        
+        .skill-bar.project::after {
+            width: 75%;
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #00A3FF;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0052CC;
+        }
+        
+        /* 动画效果 */
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.8;
+            }
+            80%, 100% {
+                opacity: 0;
+                transform: scale(2);
+            }
+        }
+        
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 50%;
+            box-shadow: 0 0 0 rgba(0, 163, 255, 0.4);
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-800">
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 z-50 bg-white bg-opacity-90 backdrop-blur-md shadow-md">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <img src="https://p26-doubao-search-sign.byteimg.com/labis/af41f73bc484cb9879072aa4ca20cb38~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763098487&x-signature=xuqbHboADCoLvYigEEfVG1kGA04%3D" alt="南方电网数字集团" class="h-10">
+                <span class="text-xl font-bold text-primary hidden md:inline">南方电网数字集团</span>
+            </div>
+            <div class="flex items-center space-x-6">
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#" class="text-primary font-medium hover:text-secondary transition-colors">首页</a>
+                    <a href="#" class="text-gray-600 font-medium hover:text-primary transition-colors">职业规划</a>
+                    <a href="#" class="text-gray-600 font-medium hover:text-primary transition-colors">培训资源</a>
+                    <a href="#" class="text-gray-600 font-medium hover:text-primary transition-colors">数据分析</a>
+                    <a href="#" class="text-gray-600 font-medium hover:text-primary transition-colors">帮助中心</a>
+                </nav>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button class="text-gray-600 hover:text-primary transition-colors">
+                            <i class="fa fa-bell-o text-xl"></i>
+                            <span class="absolute -top-1 -right-1 bg-danger text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">3</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div class="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center">
+                            <span class="font-medium">张</span>
+                        </div>
+                        <span class="hidden md:inline text-gray-700">张明</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- 欢迎区域 -->
+        <section class="mb-10">
+            <div class="glass-card rounded-2xl p-6 md:p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-1/3 h-full opacity-10">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#0052CC" d="M41.5,-62.7C53.7,-55.1,62.2,-41.8,69.7,-27.5C77.1,-13.1,83.5,2.2,80.3,16.8C77.1,31.4,64.3,45.3,50.1,55.4C35.9,65.6,20.3,71.9,4.2,72.7C-12,73.5,-27.6,68.8,-40.1,60.1C-52.7,51.4,-62.2,38.8,-68.2,24.7C-74.2,10.6,-76.7,-5.3,-73.3,-20.4C-70,-35.5,-60.8,-49.8,-47.7,-58.6C-34.6,-67.5,-17.3,-70.8,0.3,-70.5C17.9,-70.2,35.9,-66.3,41.5,-62.7Z" transform="translate(100 100)" />
+                    </svg>
+                </div>
+                <div class="relative z-10">
+                    <h1 class="text-2xl md:text-3xl font-bold text-primary mb-2">欢迎回来，张明</h1>
+                    <p class="text-gray-600 mb-4">今天是 <span id="current-date" class="font-medium"></span>，距离下一个晋升评估还有 <span class="text-primary font-medium">128</span> 天</p>
+                    <div class="flex flex-wrap gap-4">
+                        <button class="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-lg flex items-center space-x-2 transition-all shadow-md hover:shadow-lg">
+                            <i class="fa fa-map-signs"></i>
+                            <span>查看我的发展路径</span>
+                        </button>
+                        <button class="bg-white hover:bg-gray-50 text-primary border border-primary px-6 py-2 rounded-lg flex items-center space-x-2 transition-all shadow hover:shadow-md">
+                            <i class="fa fa-bullseye"></i>
+                            <span>设置职业目标</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 主要内容区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- 左侧：个人能力画像 -->
+            <section class="lg:col-span-2 space-y-8">
+                <div class="glass-card rounded-2xl p-6 md:p-8 fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-primary flex items-center">
+                            <i class="fa fa-user-circle mr-2"></i>
+                            个人能力画像
+                        </h2>
+                        <span class="text-sm text-gray-500">最近更新: 2025-07-15</span>
+                    </div>
+
+                    <!-- 基本信息 -->
+                    <div class="bg-white rounded-xl p-5 mb-8 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+                            <i class="fa fa-id-card-o text-primary mr-2"></i>
+                            基本信息
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">姓名:</span>
+                                <span class="font-medium">张明</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">性别:</span>
+                                <span>男</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">年龄:</span>
+                                <span>28岁</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">现岗位:</span>
+                                <span class="font-medium text-primary">助理产品经理 L1</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">单位:</span>
+                                <span>南方电网数字集团</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">部门:</span>
+                                <span>数字化产品部</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">岗位序列:</span>
+                                <span>产品管理序列</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-gray-500 w-24">学历:</span>
+                                <span>硕士研究生</span>
+                            </div>
+                            <div class="flex items-center md:col-span-2">
+                                <span class="text-gray-500 w-24">毕业院校:</span>
+                                <span>华南理工大学 计算机科学与技术</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 能力图谱 -->
+                    <div class="bg-white rounded-xl p-5 mb-8 shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-700 flex items-center">
+                                <i class="fa fa-line-chart text-primary mr-2"></i>
+                                能力图谱
+                            </h3>
+                            <div class="text-sm text-gray-500">综合评分: <span class="font-medium text-primary">85分</span> | 序列排名: <span class="font-medium text-primary">12/45</span></div>
+                        </div>
+                        <div class="flex flex-col md:flex-row items-center">
+                            <div class="w-full md:w-1/2 h-64 mb-4 md:mb-0">
+                                <canvas id="skillRadarChart"></canvas>
+                            </div>
+                            <div class="w-full md:w-1/2 md:pl-6">
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex justify-between mb-1">
+                                            <span class="text-sm font-medium">专业能力</span>
+                                            <span class="text-sm font-medium text-primary">90%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between mb-1">
+                                            <span class="text-sm font-medium">创新能力</span>
+                                            <span class="text-sm font-medium text-primary">75%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="bg-primary h-2 rounded-full" style="width: 75%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between mb-1">
+                                            <span class="text-sm font-medium">协作能力</span>
+                                            <span class="text-sm font-medium text-primary">85%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between mb-1">
+                                            <span class="text-sm font-medium">学习能力</span>
+                                            <span class="text-sm font-medium text-primary">95%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="bg-primary h-2 rounded-full" style="width: 95%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between mb-1">
+                                            <span class="text-sm font-medium">领导能力</span>
+                                            <span class="text-sm font-medium text-primary">70%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="bg-primary h-2 rounded-full" style="width: 70%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 核心技术掌握程度 -->
+                    <div class="bg-white rounded-xl p-5 mb-8 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+                            <i class="fa fa-code text-primary mr-2"></i>
+                            核心技术掌握程度
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm font-medium">Python开发</span>
+                                    <span class="text-sm font-medium text-primary">85%</span>
+                                </div>
+                                <div class="skill-bar python w-full bg-gray-200 rounded-full h-2.5"></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm font-medium">Java开发</span>
+                                    <span class="text-sm font-medium text-primary">70%</span>
+                                </div>
+                                <div class="skill-bar java w-full bg-gray-200 rounded-full h-2.5"></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm font-medium">数据库设计</span>
+                                    <span class="text-sm font-medium text-primary">80%</span>
+                                </div>
+                                <div class="skill-bar database w-full bg-gray-200 rounded-full h-2.5"></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm font-medium">UI/UX设计</span>
+                                    <span class="text-sm font-medium text-primary">65%</span>
+                                </div>
+                                <div class="skill-bar ui w-full bg-gray-200 rounded-full h-2.5"></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm font-medium">项目管理</span>
+                                    <span class="text-sm font-medium text-primary">75%</span>
+                                </div>
+                                <div class="skill-bar project w-full bg-gray-200 rounded-full h-2.5"></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm font-medium">数据分析</span>
+                                    <span class="text-sm font-medium text-primary">82%</span>
+                                </div>
+                                <div class="skill-bar w-full bg-gray-200 rounded-full h-2.5" style="position: relative; overflow: hidden;">
+                                    <div class="absolute top-0 left-0 h-full bg-gradient(90deg, rgba(0, 163, 255, 0.8), rgba(0, 212, 255, 0.6)); border-radius: 4px; transition: width 1.5s ease; width: 82%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 专业技术资格取得情况 -->
+                    <div class="bg-white rounded-xl p-5 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+                            <i class="fa fa-certificate text-primary mr-2"></i>
+                            专业技术资格取得情况
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <div class="bg-primary/10 rounded-full p-2 mr-3">
+                                    <i class="fa fa-graduation-cap text-primary"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">PMP项目管理专业人士认证</h4>
+                                    <p class="text-sm text-gray-500">2024年3月取得</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-primary/10 rounded-full p-2 mr-3">
+                                    <i class="fa fa-graduation-cap text-primary"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">AWS Certified Solutions Architect</h4>
+                                    <p class="text-sm text-gray-500">2023年11月取得</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-primary/10 rounded-full p-2 mr-3">
+                                    <i class="fa fa-graduation-cap text-primary"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">数据库系统工程师（中级）</h4>
+                                    <p class="text-sm text-gray-500">2022年5月取得</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-primary/10 rounded-full p-2 mr-3">
+                                    <i class="fa fa-graduation-cap text-primary"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">软件设计师（中级）</h4>
+                                    <p class="text-sm text-gray-500">2021年11月取得</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧：职业发展路径预览 -->
+            <section class="space-y-8">
+                <div class="glass-card rounded-2xl p-6 md:p-8 fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-primary flex items-center">
+                            <i class="fa fa-road mr-2"></i>
+                            职业发展路径预览
+                        </h2>
+                        <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">产品管理序列</span>
+                    </div>
+
+                    <!-- 职业发展路径图 -->
+                    <div class="bg-white rounded-xl p-5 mb-6 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-6 flex items-center">
+                            <i class="fa fa-sitemap text-primary mr-2"></i>
+                            产品经理岗位晋升路径
+                        </h3>
+                        <div class="relative py-10">
+                            <!-- 路径连接线 -->
+                            <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-200"></div>
+                            
+                            <!-- 当前岗位 -->
+                            <div class="relative mb-10 ml-12">
+                                <div class="absolute left-[-32px] top-1 h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center z-10 border-4 border-white pulse-ring">
+                                    <i class="fa fa-user"></i>
+                                </div>
+                                <div class="bg-primary/5 border border-primary/20 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="font-bold text-primary">助理产品经理 L1</h4>
+                                        <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">当前</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mb-2">负责协助产品经理进行需求收集、分析和文档撰写，参与产品测试和上线。</p>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>入职时间: 2023-07-01</span>
+                                        <span>任职时长: 2年</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 下一个岗位 -->
+                            <div class="relative mb-10 ml-12">
+                                <div class="absolute left-[-32px] top-1 h-8 w-8 rounded-full bg-white text-primary flex items-center justify-center z-10 border-2 border-primary">
+                                    <i class="fa fa-arrow-up"></i>
+                                </div>
+                                <div class="bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow cursor-pointer" onclick="showPositionDetails('product-manager')">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="font-bold">产品经理 L2</h4>
+                                        <span class="bg-warning/10 text-warning text-xs px-2 py-1 rounded-full">可晋升</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mb-2">独立负责产品规划、需求分析、功能设计和产品生命周期管理。</p>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>晋升条件: 满足3项</span>
+                                        <span>评估时间: 2026-01</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 未来岗位 -->
+                            <div class="relative mb-10 ml-12">
+                                <div class="absolute left-[-32px] top-1 h-8 w-8 rounded-full bg-white text-gray-400 flex items-center justify-center z-10 border-2 border-gray-300">
+                                    <i class="fa fa-arrow-up"></i>
+                                </div>
+                                <div class="bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow cursor-pointer" onclick="showPositionDetails('senior-product-manager')">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="font-bold text-gray-700">高级产品经理 L3</h4>
+                                        <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">未来目标</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mb-2">负责产品线规划和管理，制定产品战略，指导初级产品经理工作。</p>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>预计时间: 2028年</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 更高级别岗位 -->
+                            <div class="relative ml-12">
+                                <div class="absolute left-[-32px] top-1 h-8 w-8 rounded-full bg-white text-gray-400 flex items-center justify-center z-10 border-2 border-gray-300">
+                                    <i class="fa fa-arrow-up"></i>
+                                </div>
+                                <div class="bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow cursor-pointer" onclick="showPositionDetails('product-director')">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="font-bold text-gray-700">产品总监 L4</h4>
+                                        <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">长期目标</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mb-2">负责公司产品战略制定，管理产品团队，推动产品创新和业务增长。</p>
+                                    <div class="flex justify-between text-xs text-gray-500">
+                                        <span>预计时间: 2032年</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 职业发展路径示意 -->
+                    <div class="bg-white rounded-xl p-5 mb-6 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+                            <i class="fa fa-map-o text-primary mr-2"></i>
+                            职业发展路径示意
+                        </h3>
+                        <div class="relative h-48 flex items-center justify-center">
+                            <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/2f120dcae62d44a4ac36072e7a073310~tplv-a9rns2rl98-image.image?rcl=202509151333488D2E96BD0639042B4909&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760506475&x-signature=QiA02wi%2BkWfV1VBKXtWcSz9cp7s%3D" alt="职业发展路径" class="w-full h-full object-contain opacity-70">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="text-center">
+                                    <p class="text-sm text-gray-500 mb-2">您的职业发展路径已可视化</p>
+                                    <button class="bg-primary/10 hover:bg-primary/20 text-primary text-sm px-4 py-1 rounded-lg transition-colors">
+                                        查看详情
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 晋升建议 -->
+                    <div class="bg-white rounded-xl p-5 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+                            <i class="fa fa-lightbulb-o text-primary mr-2"></i>
+                            晋升建议
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex items-start">
+                                <div class="bg-success/10 rounded-full p-1.5 mr-2 mt-0.5">
+                                    <i class="fa fa-check text-success text-xs"></i>
+                                </div>
+                                <p class="text-sm text-gray-600">完成《产品管理进阶》培训课程（已完成）</p>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-success/10 rounded-full p-1.5 mr-2 mt-0.5">
+                                    <i class="fa fa-check text-success text-xs"></i>
+                                </div>
+                                <p class="text-sm text-gray-600">主导至少1个产品从0到1的完整生命周期（已完成）</p>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-warning/10 rounded-full p-1.5 mr-2 mt-0.5">
+                                    <i class="fa fa-exclamation text-warning text-xs"></i>
+                                </div>
+                                <p class="text-sm text-gray-600">获得PMP或类似项目管理认证（已完成）</p>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-danger/10 rounded-full p-1.5 mr-2 mt-0.5">
+                                    <i class="fa fa-times text-danger text-xs"></i>
+                                </div>
+                                <p class="text-sm text-gray-600">完成至少2个跨部门协作项目（进行中）</p>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="bg-danger/10 rounded-full p-1.5 mr-2 mt-0.5">
+                                    <i class="fa fa-times text-danger text-xs"></i>
+                                </div>
+                                <p class="text-sm text-gray-600">提升团队管理能力，带领至少2名初级成员（未开始）</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 推荐培训课程 -->
+        <section class="mt-10 fade-in">
+            <div class="glass-card rounded-2xl p-6 md:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-primary flex items-center">
+                        <i class="fa fa-graduation-cap mr-2"></i>
+                        推荐培训课程
+                    </h2>
+                    <a href="#" class="text-primary hover:text-secondary transition-colors text-sm flex items-center">
+                        查看全部
+                        <i class="fa fa-angle-right ml-1"></i>
+                    </a>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- 课程卡片 1 -->
+                    <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <div class="h-40 bg-gradient-to-r from-primary to-secondary relative">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <i class="fa fa-line-chart text-white text-5xl"></i>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-semibold">产品战略与路线图规划</h3>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">高级</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3">学习如何制定产品战略，规划产品路线图，提升产品决策能力。</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-500">课程时长: 16小时</span>
+                                <button class="bg-primary hover:bg-primary/90 text-white text-sm px-3 py-1 rounded-lg transition-colors">
+                                    立即报名
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 课程卡片 2 -->
+                    <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <div class="h-40 bg-gradient-to-r from-secondary to-accent relative">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <i class="fa fa-users text-white text-5xl"></i>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-semibold">高效团队管理与领导力</h3>
+                                <span class="bg-warning/10 text-warning text-xs px-2 py-1 rounded-full">中级</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3">提升团队管理能力，学习如何激励团队成员，打造高效协作团队。</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-500">课程时长: 12小时</span>
+                                <button class="bg-primary hover:bg-primary/90 text-white text-sm px-3 py-1 rounded-lg transition-colors">
+                                    立即报名
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 课程卡片 3 -->
+                    <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <div class="h-40 bg-gradient-to-r from-accent to-primary relative">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <i class="fa fa-database text-white text-5xl"></i>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-semibold">数据分析与产品决策</h3>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">高级</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3">学习如何利用数据分析驱动产品决策，提升产品迭代效率。</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-500">课程时长: 14小时</span>
+                                <button class="bg-primary hover:bg-primary/90 text-white text-sm px-3 py-1 rounded-lg transition-colors">
+                                    立即报名
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white bg-opacity-90 backdrop-blur-md mt-10 py-6 border-t border-gray-200">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <img src="https://p26-doubao-search-sign.byteimg.com/labis/af41f73bc484cb9879072aa4ca20cb38~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763098487&x-signature=xuqbHboADCoLvYigEEfVG1kGA04%3D" alt="南方电网数字集团" class="h-8 mr-2">
+                    <span class="text-gray-600">南方电网数字集团 © 2025</span>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors">
+                        <i class="fa fa-file-text-o"></i>
+                        <span class="ml-1">帮助文档</span>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors">
+                        <i class="fa fa-phone"></i>
+                        <span class="ml-1">联系我们</span>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors">
+                        <i class="fa fa-shield"></i>
+                        <span class="ml-1">隐私政策</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 岗位详情模态框 -->
+    <div id="position-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h3 id="modal-title" class="text-xl font-bold text-primary"></h3>
+                    <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="modal-content">
+                    <!-- 动态内容将通过JavaScript填充 -->
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-200 flex justify-end">
+                <button onclick="closeModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg transition-colors">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取当前日期
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentDateEl = document.getElementById('current-date');
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            currentDateEl.textContent = now.toLocaleDateString('zh-CN', options);
+            
+            // 初始化能力雷达图
+            initSkillRadarChart();
+            
+            // 初始化滚动动画
+            initScrollAnimations();
+            
+            // 初始化职业路径线动画
+            initCareerPathAnimations();
+        });
+        
+        // 初始化能力雷达图
+        function initSkillRadarChart() {
+            const ctx = document.getElementById('skillRadarChart').getContext('2d');
+            
+            const skillRadarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['专业能力', '创新能力', '协作能力', '学习能力', '领导能力'],
+                    datasets: [{
+                        label: '当前能力',
+                        data: [90, 75, 85, 95, 70],
+                        backgroundColor: 'rgba(0, 163, 255, 0.2)',
+                        borderColor: 'rgba(0, 163, 255, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(0, 163, 255, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(0, 163, 255, 1)'
+                    }, {
+                        label: '岗位要求',
+                        data: [85, 80, 80, 85, 80],
+                        backgroundColor: 'rgba(54, 179, 126, 0.1)',
+                        borderColor: 'rgba(54, 179, 126, 0.6)',
+                        borderWidth: 1.5,
+                        borderDash: [5, 5],
+                        pointBackgroundColor: 'rgba(54, 179, 126, 0.6)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(54, 179, 126, 0.6)'
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            angleLines: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw + '%';
+                                }
+                            }
+                        }
+                    },
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+        
+        // 初始化滚动动画
+        function initScrollAnimations() {
+            const fadeElements = document.querySelectorAll('.fade-in');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, {
+                threshold: 0.1
+            });
+            
+            fadeElements.forEach(element => {
+                observer.observe(element);
+            });
+        }
+        
+        // 初始化职业路径线动画
+        function initCareerPathAnimations() {
+            const pathLines = document.querySelectorAll('.career-path-line');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate');
+                    }
+                });
+            }, {
+                threshold: 0.5
+            });
+            
+            pathLines.forEach(line => {
+                observer.observe(line);
+            });
+        }
+        
+        // 显示岗位详情
+        function showPositionDetails(positionId) {
+            const modal = document.getElementById('position-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            
+            // 根据岗位ID获取详情
+            let title = '';
+            let content = '';
+            
+            if (positionId === 'product-manager') {
+                title = '产品经理 L2';
+                content = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">岗位职责</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                <li>独立负责产品规划、需求分析、功能设计和产品生命周期管理</li>
+                                <li>与研发、设计、测试等团队紧密合作，确保产品按时交付</li>
+                                <li>收集用户反馈，分析市场趋势，持续优化产品体验</li>
+                                <li>编写产品文档，包括PRD、用户手册等</li>
+                                <li>参与产品推广和培训工作</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">核心能力要求</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">需求分析能力</span>
+                                        <span class="text-sm font-medium text-primary">85%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">产品设计能力</span>
+                                        <span class="text-sm font-medium text-primary">80%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 80%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">项目管理能力</span>
+                                        <span class="text-sm font-medium text-primary">75%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 75%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">沟通协调能力</span>
+                                        <span class="text-sm font-medium text-primary">90%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">晋升硬性指标</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                <li>在助理产品经理岗位工作至少2年</li>
+                                <li>完成《产品管理进阶》培训课程</li>
+                                <li>主导至少1个产品从0到1的完整生命周期</li>
+                                <li>获得PMP或类似项目管理认证</li>
+                                <li>完成至少2个跨部门协作项目</li>
+                                <li>上一年度绩效考核达到A或以上</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">薪资范围</h4>
+                            <p class="text-sm text-gray-600">25,000 - 35,000元/月</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">发展方向</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">高级产品经理</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">产品总监</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">产品运营经理</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">创业</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (positionId === 'senior-product-manager') {
+                title = '高级产品经理 L3';
+                content = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">岗位职责</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                <li>负责产品线规划和管理，制定产品战略和路线图</li>
+                                <li>指导初级产品经理工作，提供专业培训和 mentorship</li>
+                                <li>分析市场趋势和竞争对手，提出产品创新方向</li>
+                                <li>与高层管理团队沟通，获取资源支持</li>
+                                <li>参与公司战略规划和业务决策</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">核心能力要求</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">战略规划能力</span>
+                                        <span class="text-sm font-medium text-primary">90%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">团队领导能力</span>
+                                        <span class="text-sm font-medium text-primary">85%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">市场分析能力</span>
+                                        <span class="text-sm font-medium text-primary">85%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">资源协调能力</span>
+                                        <span class="text-sm font-medium text-primary">90%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">晋升硬性指标</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                <li>在产品经理岗位工作至少3年</li>
+                                <li>完成《高级产品管理》和《战略规划》培训课程</li>
+                                <li>成功管理至少2个核心产品线</li>
+                                <li>带领团队完成至少1个重大产品创新项目</li>
+                                <li>连续2年绩效考核达到A或以上</li>
+                                <li>获得高级产品管理或相关领域认证</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">薪资范围</h4>
+                            <p class="text-sm text-gray-600">35,000 - 50,000元/月</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">发展方向</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">产品总监</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">高级管理岗位</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">创业</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (positionId === 'product-director') {
+                title = '产品总监 L4';
+                content = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">岗位职责</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                <li>负责公司产品战略制定和产品路线图规划</li>
+                                <li>管理产品团队，包括招聘、培训和绩效管理</li>
+                                <li>推动产品创新和业务增长，提升公司市场竞争力</li>
+                                <li>与公司高层管理团队紧密合作，参与公司战略决策</li>
+                                <li>关注行业趋势和技术发展，提出前瞻性产品策略</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">核心能力要求</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">战略思维能力</span>
+                                        <span class="text-sm font-medium text-primary">95%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 95%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">团队管理能力</span>
+                                        <span class="text-sm font-medium text-primary">90%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">业务洞察力</span>
+                                        <span class="text-sm font-medium text-primary">95%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 95%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-sm">决策能力</span>
+                                        <span class="text-sm font-medium text-primary">90%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">晋升硬性指标</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                                <li>在高级产品经理岗位工作至少4年</li>
+                                <li>完成《战略管理》和《领导力发展》等高级培训课程</li>
+                                <li>成功领导至少1个革命性产品或重大产品线</li>
+                                <li>带领团队实现显著的业务增长和市场份额提升</li>
+                                <li>连续3年绩效考核达到A或以上</li>
+                                <li>具备丰富的团队管理经验，带领至少5人以上的产品团队</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">薪资范围</h4>
+                            <p class="text-sm text-gray-600">50,000 - 80,000元/月</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-2">发展方向</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">首席产品官</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">首席执行官</span>
+                                <span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">创业</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 更新模态框内容
+            modalTitle.textContent = title;
+            modalContent.innerHTML = content;
+            
+            // 显示模态框
+            modal.classList.remove('hidden');
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            const modal = document.getElementById('position-modal');
+            modal.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
